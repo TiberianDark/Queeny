@@ -88,13 +88,10 @@ panel.onclick=e=>{if(e.target.hasAttribute('data-home'))lobby();else if(e.target
 
 // Local multiplayer. Only one request at a time so old replies cannot overwrite newer turns.
 let data=null,token=null,pending=false,last=-1,mode='login',queued=null;
-const isHostPC=['localhost','127.0.0.1'].includes(location.hostname);
 $('home').title='Players and room details';
-const familyPage=location.pathname.startsWith('/family/');
-const canCreate=familyPage||isHostPC;
-let creating=canCreate,photoVersion='',availabilityTimer;
+let creating=true,photoVersion='',availabilityTimer;
 function setAction(create){
- creating=!!create&&canCreate;
+ creating=!!create;
  $('size').parentElement.hidden=!creating;$('speedLan').parentElement.hidden=!creating;
  $('code').parentElement.hidden=creating;
  $('go').textContent=creating?'Create table':'Join game';
@@ -103,7 +100,7 @@ function setAction(create){
 }
 async function availability(){
  const area=$('familyArea');
- if(!area||!canCreate||token)return;
+ if(!area||token)return;
  try{
   const r=await fetch('api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:'availability'}),signal:AbortSignal.timeout(5000)});
   const state=await r.json();
@@ -119,20 +116,8 @@ async function availability(){
    area.dataset.active=String(state.active);
    if(!area.dataset.manual)setAction(!state.active);
   }
-  $('tableStatus').textContent=state.started?'Game in progress. Existing players can resume.':state.active?'Table open. Ask the creator for the room code.':'No table yet. Anyone with the family link can create one.';
+  $('tableStatus').textContent=state.started?'Game in progress. Existing players can resume.':state.active?'Table open. Ask the creator for the room code.':'No table yet. You can create one now.';
   $('info').textContent=state.online?'Online':'Home network';
-  const list=$('familyLinks');
-  if(isHostPC&&list.dataset.links!==JSON.stringify(state.links)){
-   list.dataset.links=JSON.stringify(state.links);
-   list.innerHTML='<small>Family link</small>';
-   if(!state.links.length)list.append(state.online?' Waiting for Cloudflare…':' Connect to your home network.');
-   for(const link of state.links){
-    const input=document.createElement('input'),button=document.createElement('button');
-    input.readOnly=true;input.value=link;input.setAttribute('aria-label','Family link');button.textContent='Copy family link';
-    button.onclick=async()=>{input.select();try{await navigator.clipboard.writeText(link);button.textContent='Copied'}catch{button.textContent='Press Ctrl+C to copy'}};
-    list.append(input,button);
-   }
-  }
  }catch{if(area===$('familyArea')&&!token)$('tableStatus').textContent='Waiting for the server…'}
 }
 
@@ -162,7 +147,7 @@ function exitChoices(fromMenu=false){
  if(!host)return;
  const title=$('exitTitle'),help=$('exitHelp'),end=$('finishMatch'),keep=$('keepSeat');
  title.textContent='Leave the table?';
- help.textContent='Keeping your seat leaves the current table open. End the table to set up a new game with the same family link.';
+ help.textContent='Keeping your seat leaves the current table open. End the table to set up a new game.';
  keep.hidden=fromMenu;
  keep.onclick=()=>{exitOptions.close();exitToMenu()};
  end.textContent='End table & set up new game';
@@ -197,13 +182,12 @@ function login(msg=''){
 
  clearInterval(availabilityTimer);photoVersion='';photoMap.clear();resetChat();
  stop();playing=false;s=null;data=null;last=-1;mode='login';$('info').textContent='Home network';
- screenEl.innerHTML='<section class="lobby"><div class="fan">'+['S','D','C','H'].map((suit,i)=>card({suit,rank:12}).replace('class="card','style="--a:'+(i*18-27)+'deg" class="card')).join('')+'</div><h1>Queeny</h1><section id="familyArea"><div id="familyLinks"></div><div class="row" id="actionTabs"><button id="createMode">Host</button><button id="joinMode">Join</button></div><p id="tableStatus"></p></section><div class="profile">'+AI_NAMES.map(n=>'<button data-name="'+n+'">'+portrait(n)+n+'</button>').join('')+'</div><div class="row"><label>Your name<input id="who" maxlength="18" placeholder="Name" value="'+esc(read('lanName')||(isHostPC?'Nigel':''))+'"></label><label>Players<select id="size"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label><label>AI speed<select id="speedLan"><option value="1100">Normal</option><option value="400">Fast</option><option value="1800">Relaxed</option></select></label><label>Room code<input id="code" inputmode="numeric" maxlength="6" placeholder="000000"></label></div><p id="error"></p><button class="gold" id="go">'+(isHostPC?'Create table':'Join game')+'</button><p><a style="color:var(--gold)" href="index.html">Single player</a></p></section>';
+ screenEl.innerHTML='<section class="lobby"><div class="fan">'+['S','D','C','H'].map((suit,i)=>card({suit,rank:12}).replace('class="card','style="--a:'+(i*18-27)+'deg" class="card')).join('')+'</div><h1>Queeny</h1><section id="familyArea"><div class="row" id="actionTabs"><button id="createMode">Host</button><button id="joinMode">Join</button></div><p id="tableStatus"></p></section><div class="profile">'+AI_NAMES.map(n=>'<button data-name="'+n+'">'+portrait(n)+n+'</button>').join('')+'</div><div class="row"><label>Your name<input id="who" maxlength="18" placeholder="Name" value="'+esc(read('lanName')||'')+'"></label><label>Players<select id="size"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label><label>AI speed<select id="speedLan"><option value="1100">Normal</option><option value="400">Fast</option><option value="1800">Relaxed</option></select></label><label>Room code<input id="code" inputmode="numeric" maxlength="6" placeholder="000000"></label></div><p id="error"></p><button class="gold" id="go">Create table</button><p><a style="color:var(--gold)" href="index.html">Single player</a></p></section>';
  $('error').textContent=msg;
- $('createMode').hidden=!canCreate;
  $('createMode').onclick=()=>{$('familyArea').dataset.manual='1';setAction(true)};
  $('joinMode').onclick=()=>{$('familyArea').dataset.manual='1';setAction(false)};
- setAction(canCreate);
- if(canCreate){availability();availabilityTimer=setInterval(availability,4000)}
+ setAction(true);
+ availability();availabilityTimer=setInterval(availability,4000)
  if(parked){
   const btn=document.createElement('button');
   btn.id='resumeSeat';btn.textContent='Resume table';
@@ -260,7 +244,7 @@ function pickBot(previous){
  })
 }
 function roomHtml(){
- const web=data.host&&data.online?(data.invite?'<section class="invite"><small>Family link</small><input readonly id="invite" aria-label="Family link" value="'+esc(data.invite)+'"><button id="copyInvite">Copy family link</button><p>This link also allows new tables. Send the current code separately.</p></section>':'<p>Waiting for the online link. Check the host window if this persists.</p>'):'';
+ const web=data.host&&data.online?(data.invite?'<section class="invite"><small>Lobby link</small><input readonly id="invite" aria-label="Lobby link" value="'+esc(data.invite)+'"><button id="copyInvite">Copy lobby link</button><p>Share the six-digit room code separately to let players join.</p></section>':'<p>Waiting for the online link. Check the host window if this persists.</p>'):'';
  return web+'<small>Room code</small><h2 style="letter-spacing:5px">'+data.code+'</h2>'+(data.host&&!data.online?'<p style="text-align:center">On the same Wi-Fi, open<br><strong>'+data.links.map(esc).join('<br>')+'</strong></p>':'')+seatCount()+data.people.map(p=>'<div class="row">'+portrait(p.name)+'<strong>'+esc(p.name)+'</strong><span>'+(p.bot?'Computer':p.online?p.id?'Connected':'Host':'Offline')+'</span>'+(data.host&&p.id&&!p.bot?'<button data-remove="'+p.id+'">'+(s?'Use AI':'Remove')+'</button>':'')+'</div>').join('')+botRoster()+'<div style="height:14px"></div>'+(s?'<button data-close class="gold">Return to table</button>':data.host?'<button id="startMatch" class="gold">Start game</button>':'Waiting for the host')+(data.host?' <button id="end">End table</button>':'')
 }
 function wire(){

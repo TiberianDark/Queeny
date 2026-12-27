@@ -4,11 +4,9 @@ const {deal,choose,knock,applyMove,legalMoveIndices,chooseAIMove,settle,AI_NAMES
 const root=path.join(__dirname,'public');
 const port=Number(process.env.PORT||10000);
 const host=process.env.RENDER_EXTERNAL_HOSTNAME;
-const secret=(process.env.FAMILY_KEY||'').replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-if(!host||!secret||!/^[a-zA-Z0-9_-]{24,128}$/.test(secret))throw Error('Render hostname or FAMILY_KEY is missing or invalid');
+if(!host)throw Error('Render hostname is missing');
 const publicOrigin='https://'+host, online=true;
-const familyPath='/family/'+secret+'/';
-function familyLinks(){return [publicOrigin+familyPath]}
+const lobbyUrl=publicOrigin+'/';
 let room=null,revision=0,clock;
 const key=()=>crypto.randomBytes(24).toString('hex');
 function releaseEmptyTable(){
@@ -78,7 +76,7 @@ function update(){
 // Send private cards only to their owner. Seat zero is always the viewer.
 function view(i){
  const r=room,s=r.game;
- const data={online,invite:i===0&&online?familyLinks()[0]:null,revision,host:i===0,code:r.code,n:r.n,links:i===0?familyLinks():[],people:r.people.map((p,j)=>({name:p.name,online:Date.now()-p.seen<12000,bot:!p.token,id:j}))};
+ const data={online,invite:i===0&&online?lobbyUrl:null,revision,host:i===0,code:r.code,n:r.n,links:i===0?[lobbyUrl]:[],people:r.people.map((p,j)=>({name:p.name,online:Date.now()-p.seen<12000,bot:!p.token,id:j}))};
  data.bots=r.bots.map(b=>b.name);
  if(!s){
   if(i===0)data.available=options();
@@ -100,14 +98,12 @@ function view(i){
  return data
 }
 const attempts=new Map();
-function action(b,ip,family=false){
+function action(b,ip){
  releaseEmptyTable();
  if(b.a==='availability'){
-  check(family);
-  return {links:familyLinks(),online,active:!!room,started:!!room?.game}
+  return {links:[lobbyUrl],online,active:!!room,started:!!room?.game}
  }
  if(b.a==='create'){
-  check(family,'Open the full family link to create a table.');
   check(!room,'A table already exists. Join it with the room code or resume your seat.');
   check(Number.isInteger(b.n)&&b.n>=2&&b.n<=8);
   attempts.clear();
@@ -115,7 +111,7 @@ function action(b,ip,family=false){
   while(room.bots.length<room.n-1)addBot();
   update();return {token:room.people[0].token}
  }
- check(room,'No table is running. Use the family link to create one.');
+ check(room,'No table is running. Create a table from the lobby.');
  if(b.a==='join'){
   const now=Date.now(), recent=(attempts.get(ip)||[]).filter(t=>now-t<60000);
   check(recent.length<12,'Please wait a minute before trying again.');attempts.set(ip,[...recent,now]);
@@ -188,21 +184,17 @@ const server=http.createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.url==='/healthz'){res.end('OK');return}
   if(req.headers.host!==host){res.writeHead(404);res.end();return}
-  if(req.url==='/'&&req.method==='GET'){
-   res.setHeader('Content-Type','text/html; charset=utf-8');
-   res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Queeny</title>
-   <style>body{margin:0;background:#073c34;color:#fff6dd;display:grid;place-items:center;min-height:100dvh;text-align:center;font:18px system-ui}h1{color:#ecc982;font:italic bold 56px Georgia}input,button{padding:14px;border-radius:10px;font:inherit;border:0}button{background:#ecc982;color:#06221e;margin:12px}</style>
-   <form><h1>&#9819; Queeny</h1><p>Open your family link or enter the family key.</p><input type=password required aria-label="Family key" autocomplete=off><br><button>Open lobby</button></form>
-   <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();const value=document.querySelector('input').value.trim().replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');if(/^[a-zA-Z0-9_-]{24,128}$/.test(value))location.assign('/family/'+value+'/');else alert('Check your family key.')}</script>`);return
+  // Old bookmarks lead to the public lobby without retaining the old key.
+  if(req.method==='GET'&&req.url.startsWith('/family/')){
+   res.writeHead(302,{Location:'/'});res.end();return
   }
-  if(!req.url.startsWith(familyPath)){res.writeHead(404);res.end('Check your family link or key.');return}
-  req.url=req.url.slice(familyPath.length-1);
+  if(req.method==='GET')req.url=req.url.split('?')[0];
   if(req.method==='POST'&&req.url==='/api'){
    res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
    check(req.headers['content-type']==='application/json'&&req.headers.origin===publicOrigin);
    let raw='';req.setEncoding('utf8');for await(const c of req){raw+=c;check(raw.length<51000)}
    const body=JSON.parse(raw);
-   res.end(JSON.stringify(action(body,'remote',true)));return
+   res.end(JSON.stringify(action(body,'remote')));return
   }
   const file=req.url==='/'?'network.html':req.url.slice(1);
   check(req.method==='GET'&&/^(index\.html|network\.html|table\.css|table\.js|network\.js|engine\.js|voices\.js|avatars\/[a-z]+\.png)$/.test(file));
