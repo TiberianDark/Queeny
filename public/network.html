@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queeny • 2.2.5 LAN</title><link rel="stylesheet" href="table.css"></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="crown" viewBox="0 0 64 46"><path fill="currentColor" d="M5 9 20 23 32 4 44 23 59 9 53 35H11ZM11 38H53V43H11Z"/><g fill="currentColor"><circle cx="5" cy="8" r="4"/><circle cx="59" cy="8" r="4"/><circle cx="32" cy="4" r="4"/></g></symbol>
+<symbol id="royal" viewBox="0 0 80 102">
+<path fill="#162c3d" d="M9 51V12H71V90H9Z"/>
+<g id="half">
+<path fill="currentColor" d="M10 51V32L40 40 70 32V51Z"/>
+<path fill="#edb747" d="M10 32 31 38 56 51H47ZM70 31 43 46 39 43Z"/>
+<path fill="#ffe3b6" d="M28 18H51V37H43L39 42 29 34Z"/>
+<path fill="#172b38" d="M38 24H49L44 26 46 31H42L43 26ZM41 33H49L45 35Z"/>
+<path fill="#e1a440" d="M21 36 26 18 38 20 32 26 34 37ZM24 19 19 5 31 12 39 2 47 12 59 5 54 19Z"/>
+<path stroke="#fff0bb" fill="none" stroke-width="2" d="M25 16H53M30 22 26 33M11 40 33 50M54 49 69 40"/>
+<path fill="currentColor" d="M39 7 42 11 39 15 36 11Z"/></g>
+<use href="#half" transform="rotate(180 40 51)"/></symbol>
+</defs></svg>
+<header><button id="home"><svg><use href="#crown"/></svg>Queeny</button><span id="info"></span><nav><button hidden id="exitSeat" title="Exit to menu">Exit</button><button hidden id="chatToggle" aria-controls="chatBox">Chat</button>
+<button id="rules">How to play</button><button id="settings">Settings</button></nav></header>
+<section id="offline" hidden role="alertdialog" aria-labelledby="lostTitle">
+<div><h2 id="lostTitle">Reconnecting…</h2><p id="lostNote"></p>
+<button class="gold" id="exitNow">Exit to menu</button> <button id="retryNow">Retry now</button></div>
+</section><dialog id="exitOptions" aria-labelledby="exitTitle">
+<h2 id="exitTitle">Leave the table?</h2>
+<p id="exitHelp"></p>
+<button id="keepSeat">Exit and keep my seat</button>
+<button id="finishMatch">End table for everyone</button>
+<button class="gold" id="backToPlay">Cancel</button>
+</dialog><main id="screen"></main><aside id="chatBox" hidden aria-label="Table chat">
+<div class="chatHead"><strong>Table chat</strong><button id="hideChat" aria-label="Close chat">×</button></div>
+<div id="messages" role="log" aria-label="Messages" aria-live="polite"></div>
+<form id="compose"><div id="chatError" role="status"></div><div class="row"><input id="chatText" aria-label="Message everyone at the table" placeholder="Message the table…" maxlength="240" autocomplete="off" required><button id="postChat" class="gold">Send</button></div></form>
+</aside><dialog id="panel"></dialog>
+<script src="engine.js"></script><script src="voices.js"></script><script src="network.js"></script></body></html>
