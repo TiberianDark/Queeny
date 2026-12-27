@@ -4,7 +4,7 @@ const {deal,choose,knock,applyMove,legalMoveIndices,chooseAIMove,settle,AI_NAMES
 const root=path.join(__dirname,'public');
 const port=Number(process.env.PORT||10000);
 const host=process.env.RENDER_EXTERNAL_HOSTNAME;
-const secret=process.env.FAMILY_KEY;
+const secret=(process.env.FAMILY_KEY||'').replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 if(!host||!secret||!/^[a-zA-Z0-9_-]{24,128}$/.test(secret))throw Error('Render hostname or FAMILY_KEY is missing or invalid');
 const publicOrigin='https://'+host, online=true;
 const familyPath='/family/'+secret+'/';
@@ -193,7 +193,7 @@ const server=http.createServer(async(req,res)=>{
    res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Queeny</title>
    <style>body{margin:0;background:#073c34;color:#fff6dd;display:grid;place-items:center;min-height:100dvh;text-align:center;font:18px system-ui}h1{color:#ecc982;font:italic bold 56px Georgia}input,button{padding:14px;border-radius:10px;font:inherit;border:0}button{background:#ecc982;color:#06221e;margin:12px}</style>
    <form><h1>&#9819; Queeny</h1><p>Open your family link or enter the family key.</p><input type=password required aria-label="Family key" autocomplete=off><br><button>Open lobby</button></form>
-   <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();const value=document.querySelector('input').value.trim();if(/^[a-zA-Z0-9_-]{24,128}$/.test(value))location.assign('/family/'+value+'/');else alert('Check your family key.')}</script>`);return
+   <script>document.querySelector('form').onsubmit=e=>{e.preventDefault();const value=document.querySelector('input').value.trim().replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');if(/^[a-zA-Z0-9_-]{24,128}$/.test(value))location.assign('/family/'+value+'/');else alert('Check your family key.')}</script>`);return
   }
   if(!req.url.startsWith(familyPath)){res.writeHead(404);res.end('Check your family link or key.');return}
   req.url=req.url.slice(familyPath.length-1);
